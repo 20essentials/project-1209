@@ -1,0 +1,108 @@
+<div id='scrollDist'></div>
+<div id='container'></div>
+
+<script>
+  import { baseUrl } from "@/utils/functions";
+import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+gsap.registerPlugin(ScrollTrigger);
+
+const container = document.getElementById("container") as HTMLDivElement;
+const boxes: HTMLDivElement[] = [];
+const numImages = 20;
+
+function makeBoxes(n: number): void {
+  for (let i = 0; i < n; i++) {
+    const box = document.createElement("div");
+    boxes.push(box);
+    container.appendChild(box);
+  }
+}
+
+makeBoxes(numImages);
+
+gsap.to(container, {
+  duration: 0.4,
+  perspective: 200,
+  backgroundColor: "#fff",
+});
+
+boxes.forEach((box, i) => {
+  gsap.set(box, {
+    left: "50%",
+    top: "50%",
+    margin: -150,
+    width: 300,
+    height: 300,
+    borderRadius: "20%",
+    backgroundImage: `url(${baseUrl(`/assets/a${i + 1}.avif`)})`,
+    clearProps: "transform",
+    backfaceVisibility: "hidden",
+    position: "absolute",
+  });
+
+  const tl = gsap.timeline({
+    paused: true,
+    defaults: { immediateRender: true },
+  });
+
+  tl.fromTo(
+    box,
+    {
+      scale: 0.3,
+      rotationX: (i / boxes.length) * 360,
+      transformOrigin: "50% 50% -400%",
+    },
+    {
+      rotationX: "+=360",
+      ease: "none",
+    }
+  ).timeScale(0.05);
+
+  box.addEventListener("mouseover", (e) => {
+    gsap.to(e.currentTarget as HTMLDivElement, {
+      opacity: 0.5,
+      scale: 0.36,
+      duration: 0.4,
+      ease: "expo",
+    });
+  });
+
+  box.addEventListener("mouseout", (e) => {
+    gsap.to(e.currentTarget as HTMLDivElement, {
+      opacity: 1,
+      scale: 0.3,
+      duration: 0.2,
+      ease: "back.out(3)",
+      overwrite: "auto",
+    });
+  });
+
+  box.addEventListener("click", (e) => {
+    const target = e.currentTarget as HTMLDivElement;
+    const url = target.style.backgroundImage.slice(5, -2);
+    window.open(url, "_blank");
+  });
+
+  (box as any).tl = tl;
+});
+
+ScrollTrigger.create({
+  trigger: "#scrollDist",
+  start: "top top",
+  end: "bottom bottom",
+  onRefresh: (self) => {
+    boxes.forEach((b) => {
+      const tl = (b as any).tl as gsap.core.Timeline;
+      gsap.set(tl, { progress: self.progress });
+    });
+  },
+  onUpdate: (self) => {
+    boxes.forEach((b) => {
+      const tl = (b as any).tl as gsap.core.Timeline;
+      gsap.to(tl, { progress: self.progress });
+    });
+  },
+});
+</script>
